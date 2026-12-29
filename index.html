@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AirSound</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --red: #E63C2F;
+      --red-dark: #D4362A;
+      --red-deep: #C62F24;
+      --white: #FFFFFF;
+      --white-soft: rgba(255,255,255,0.82);
+      --white-dim: rgba(255,255,255,0.18);
+      --black: #1a1a1a;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+      background: var(--red);
+      color: var(--white);
+      -webkit-font-smoothing: antialiased;
+      padding: 20px 18px 28px;
+    }
+    .app {
+      width: min(980px, 100%);
+      margin: 0 auto;
+    }
+
+    /* Top brand */
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      margin-bottom: 26px;
+      padding-top: 6px;
+    }
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .brand-icon svg {
+      width: 28px;
+      height: 28px;
+      display: block;
+    }
+
+    /* Hero */
+    .hero {
+      margin-bottom: 22px;
+    }
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(44px, 8vw, 76px);
+      line-height: 0.95;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+    .hero p {
+      margin: 18px 0 0;
+      font-size: clamp(17px, 2.4vw, 24px);
+      line-height: 1.35;
+      color: var(--white);
+      max-width: 720px;
+      font-weight: 400;
+    }
+    .hero p .soft {
+      color: rgba(255,255,255,0.85);
+    }
+
+    /* Stage card */
+    .stage-card {
+      background: #1b1414;
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.18);
+      margin-bottom: 18px;
+    }
+    .stage-top {
+      padding: 16px 20px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .stage-label {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.72);
+      margin: 0;
+    }
+    .stage-note {
+      margin: 4px 0 0;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #fff;
+      line-height: 1.1;
+    }
+    .stage-note span {
+      color: #ffd6d1;
+    }
+    .stage-meta {
+      text-align: right;
+      font-size: 13px;
+      color: rgba(255,255,255,0.72);
+      line-height: 1.6;
+      padding-bottom: 4px;
+    }
+    .stage-meta strong {
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .stage {
+      position: relative;
+      margin-top: 14px;
+    }
+    .stage-view {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #110e0e;
+      overflow: hidden;
+    }
+    video, canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    video {
+      object-fit: cover;
+      transform: scaleX(-1);
+      opacity: 0.72;
+    }
+    canvas { pointer-events: none; }
+
+    .hud {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      background: rgba(0,0,0,0.38);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 13px;
+      line-height: 1.5;
+      z-index: 5;
+      border: 1px solid rgba(255,255,255,0.1);
+      color: #fff;
+    }
+    .hud .label {
+      color: rgba(255,255,255,0.65);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+    .hud strong {
+      display: block;
+      color: #fff;
+      font-size: 30px;
+      font-weight: 800;
+      line-height: 1.1;
+      margin: 2px 0 4px;
+      letter-spacing: -0.02em;
+    }
+    .hud .hand {
+      color: rgba(255,255,255,0.86);
+      font-size: 12px;
+    }
+    .hud .gesture {
+      color: rgba(255,255,255,0.72);
+      font-size: 12px;
+      margin-top: 2px;
+    }
+
+    /* Manual */
+    .manual {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 230px;
+      max-height: calc(100% - 32px);
+      overflow: auto;
+      background: rgba(0, 0, 0, 0.42);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px;
+      padding: 14px 14px 12px;
+      z-index: 5;
+      color: #fff;
+      scrollbar-width: thin;
+    }
+    .manual-title {
+      margin: 0 0 10px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .manual-title::before {
+      content: '';
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ff8f85;
+      flex-shrink: 0;
+    }
+    .manual-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .manual-list li {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      font-size: 11px;
+      line-height: 1.4;
+      color: rgba(255,255,255,0.8);
+    }
+    .manual-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 12px;
+      line-height: 1;
+    }
+    .manual-list strong {
+      display: block;
+      color: #fff;
+      font-weight: 700;
+      margin-bottom: 1px;
+    }
+    .manual-divider {
+      height: 1px;
+      background: rgba(255,255,255,0.14);
+      margin: 10px 0;
+    }
+
+    /* Overlay inside stage */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.18), rgba(0,0,0,0.52));
+      z-index: 10;
+      padding: 24px;
+    }
+    .overlay.hidden { display: none; }
+    .overlay-card {
+      text-align: center;
+      max-width: 420px;
+      padding: 10px;
+    }
+    .overlay-card .mini {
+      margin: 0 0 10px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.78);
+    }
+    .overlay-card h2 {
+      margin: 0 0 12px;
+      font-size: clamp(30px, 5vw, 48px);
+      line-height: 0.98;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #fff;
+    }
+    .overlay-card p {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.7;
+      color: rgba(255,255,255,0.88);
+    }
+
+    /* Buttons */
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 18px;
+    }
+    .btn-primary {
+      appearance: none;
+      border: 0;
+      background: #fff;
+      color: #1a1a1a;
+      font: inherit;
+      font-size: 20px;
+      font-weight: 700;
+      padding: 20px 24px;
+      border-radius: 18px;
+      cursor: pointer;
+      width: 100%;
+      transition: transform 0.15s ease, background 0.15s ease;
+      box-shadow: 0 2px 0 rgba(0,0,0,0.06);
+    }
+    .btn-primary:hover {
+      background: #f5f5f5;
+      transform: translateY(-1px);
+    }
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-secondary {
+      appearance: none;
+      border: 2px solid rgba(0,0,0,0.18);
+      background: transparent;
+      color: #fff;
+      font: inherit;
+      font-size: 20px;
+      font-weight: 700;
+      padding: 18px 24px;
+      border-radius: 18px;
+      cursor: pointer;
+      width: 100%;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .btn-secondary:hover {
+      background: rgba(0,0,0,0.08);
+      transform: translateY(-1px);
+    }
+    .btn-secondary svg {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    .bottom-row {
+      margin-top: 20px;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .status {
+      margin: 0;
+      font-size: 15px;
+      color: rgba(255,255,255,0.86);
+      font-weight: 500;
+    }
+    .status.error { color: #ffe0dc; }
+    .small-note {
+      margin: 0;
+      font-size: 14px;
+      color: rgba(255,255,255,0.72);
+    }
+
+    @media (max-width: 860px) {
+      .stage-view { aspect-ratio: 4 / 3; }
+      .manual { width: 200px; }
+    }
+    @media (max-width: 700px) {
+      .stage-top {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .stage-meta { text-align: left; }
+      .manual {
+        width: 185px;
+        padding: 10px;
+        top: 10px;
+        right: 10px;
+        max-height: calc(100% - 20px);
+        overflow: auto;
+      }
+      .manual-list { gap: 7px; }
+      .manual-list li { font-size: 10px; }
+    }
+    @media (max-width: 560px) {
+      .stage-view { aspect-ratio: 3 / 4; }
+      .manual {
+        position: static;
+        width: auto;
+        max-height: none;
+        overflow: visible;
+        border-radius: 0;
+        border: 0;
+        border-top: 1px solid rgba(255,255,255,0.1);
+        background: rgba(0,0,0,0.22);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        padding: 14px 16px 16px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px 14px;
+        align-items: start;
+      }
+      .manual-title { grid-column: 1 / -1; margin-bottom: 2px; }
+      .manual-divider { grid-column: 1 / -1; margin: 4px 0; }
+      .manual-list { display: contents; }
+      .manual-list li { font-size: 11px; }
+    }
+    @media (max-width: 520px) {
+      body { padding: 16px 14px 24px; }
+      .brand { margin-bottom: 20px; font-size: 16px; }
+      .hero { margin-bottom: 18px; }
+      .hero p { font-size: 18px; line-height: 1.45; }
+      .btn-primary, .btn-secondary { font-size: 18px; padding: 17px 20px; }
+      .stage-top { padding: 14px 16px 0; gap: 10px; }
+      .stage-note { font-size: 24px; }
+      .stage-meta { font-size: 12px; line-height: 1.7; }
+      .bottom-row { flex-direction: column; align-items: flex-start; gap: 8px; }
+    }
+    @media (max-width: 400px) {
+      .manual {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+      .manual-divider { grid-column: auto; }
+      .manual-title { grid-column: auto; }
+      .hero h1 { font-size: 46px; }
+      .overlay-card h2 { font-size: 32px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="brand">
+      <span class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M7 8C7 5.23858 9.23858 3 12 3C14.7614 3 17 5.23858 17 8V12C17 14.7614 14.7614 17 12 17C9.23858 17 7 14.7614 7 12V8Z" stroke="white" stroke-width="1.8"/>
+          <path d="M5 11C5 14.866 8.13401 18 12 18C15.866 18 19 14.866 19 11" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M12 18V21" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span>AIR SOUND</span>
+    </div>
+
+    <div class="hero">
+      <h1>Bienvenido.</h1>
+      <p>Gracias por estar aquí. <span class="soft">Mueve tus manos para crear música en el aire.</span></p>
+    </div>
+
+    <div class="stage-card">
+      <div class="stage-top">
+        <div>
+          <p class="stage-label">Tu escenario</p>
+          <p class="stage-note"><span id="note">—</span></p>
+        </div>
+        <div class="stage-meta">
+          <div><strong id="handState">Manos: no detectadas</strong></div>
+          <div id="gestureState">Mano nota: —</div>
+          <div id="effectState">Mano efecto: —</div>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-view">
+          <video id="video" playsinline webkit-playsinline autoplay muted></video>
+          <canvas id="canvas"></canvas>
+
+          <div class="overlay" id="overlay">
+            <div class="overlay-card">
+              <p class="mini">Listo para tocar</p>
+              <h2>Tu música,<br>con tus manos.</h2>
+              <p>Al presionar el botón, tu navegador te pedirá permiso para usar la cámara.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="manual" aria-label="Manual de instrucciones">
+          <p class="manual-title">Manual</p>
+          <ul class="manual-list">
+            <li><span class="manual-icon">4</span><div><strong>Cuatro dedos</strong>Nota Do (C)</div></li>
+            <li><span class="manual-icon">☝️</span><div><strong>Índice</strong>Nota Mi♭ (Eb)</div></li>
+            <li><span class="manual-icon">✌️</span><div><strong>Paz</strong>Nota Sol (G)</div></li>
+            <li><span class="manual-icon">🤘</span><div><strong>Rock</strong>Nota La♭ (G#)</div></li>
+            <li><span class="manual-icon">3</span><div><strong>Tres dedos</strong>Nota Si♭ (Bb)</div></li>
+            <li><span class="manual-icon">🤟</span><div><strong>Te quiero</strong>Nota Re (D)</div></li>
+            <li><span class="manual-icon">🤙</span><div><strong>Meñique</strong>Nota Re♭ (Db)</div></li>
+            <li><span class="manual-icon">🖐️</span><div><strong>Tres abajo</strong>Nota Fa (F)</div></li>
+            <li><span class="manual-icon">🤏</span><div><strong>Pinza</strong>Nota Do alta (C5)</div></li>
+            <li><span class="manual-icon">✊</span><div><strong>Puño</strong>Silencio</div></li>
+          </ul>
+          <div class="manual-divider"></div>
+          <ul class="manual-list">
+            <li><span class="manual-icon">🙌</span><div><strong>2 manos</strong>Izquierda = efectos</div></li>
+            <li><span class="manual-icon">✨</span><div><strong>Efectos</strong>Pinza vibrato, 3 cristal, paz armonía, rock grave</div></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn-primary" id="startBtn">Permitir cámara y comenzar</button>
+      <a class="btn-secondary" id="downloadBtn" href="index.html" download="AirSound.html">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 3V15M12 15L8 11M12 15L16 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M5 19H19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        Descargar
+      </a>
+    </div>
+
+    <div class="bottom-row">
+      <p class="status" id="status">Listo cuando tú lo estés.</p>
+      <p class="small-note">Si no aparece el aviso de cámara, abre la página en una pestaña nueva o descárgala.</p>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+  <script>
+  (() => {
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const overlay = document.getElementById('overlay');
+    const startBtn = document.getElementById('startBtn');
+    const statusEl = document.getElementById('status');
+    const noteEl = document.getElementById('note');
+    const handStateEl = document.getElementById('handState');
+    const gestureStateEl = document.getElementById('gestureState');
+    const effectStateEl = document.getElementById('effectState');
+    const downloadBtn = document.getElementById('downloadBtn');
+
+    // Descarga del archivo actual
+    downloadBtn.addEventListener('click', (e) => {
+      // Si estamos en un servidor, el href funciona; esto es un respaldo.
+      try {
+        if (location.protocol === 'file:' || location.protocol === 'http:' || location.protocol === 'https:') {
+          // Intentar descarga directa desde el DOM para asegurar el archivo actual
+          e.preventDefault();
+          const source = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+          const blob = new Blob([source], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'AirSound.html';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+      } catch (err) {
+        // dejar que el enlace href funcione como respaldo
+      }
+    });
+
+    // Notas por gesto (mano principal)
+    const NOTES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+    const GESTURE_NOTES = {
+      four:      { midi: 60, name: 'C4',  label: 'Do' },
+      point:     { midi: 63, name: 'Eb4', label: 'Mi♭' },
+      peace:     { midi: 67, name: 'G4',  label: 'Sol' },
+      rock:      { midi: 68, name: 'Ab4', label: 'La♭' },
+      three:     { midi: 70, name: 'Bb4', label: 'Si♭' },
+      pinch:     { midi: 72, name: 'C5',  label: 'Do alto' },
+      pinky:     { midi: 61, name: 'Db4', label: 'Re♭' },
+      love:      { midi: 62, name: 'D4',  label: 'Re' },
+      threeDown: { midi: 65, name: 'F4',  label: 'Fa' },
+      fist:      null,
+      other:     null
+    };
+
+    function midiToFreq(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+    function midiToName(midi) { return NOTES[midi % 12] + (Math.floor(midi / 12) - 1); }
+    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+
+    function palmCenter(lm) {
+      const ids = [0, 5, 9, 13, 17];
+      let x = 0, y = 0;
+      ids.forEach(i => { x += lm[i].x; y += lm[i].y; });
+      return { x: x / ids.length, y: y / ids.length };
+    }
+
+    function fingerIsExtended(lm, tip, pip) {
+      // Más robusto: la punta está más lejos de la muñeca que la articulación media
+      return dist(lm[tip], lm[0]) > dist(lm[pip], lm[0]) * 1.12;
+    }
+
+    function detectGesture(lm) {
+      const index  = fingerIsExtended(lm, 8, 6);
+      const middle = fingerIsExtended(lm, 12, 10);
+      const ring   = fingerIsExtended(lm, 16, 14);
+      const pinky  = fingerIsExtended(lm, 20, 18);
+
+      const palmSize = dist(lm[0], lm[9]) || 0.0001;
+      const pinchDist = dist(lm[4], lm[8]) / palmSize;
+      const indexReach = dist(lm[8], lm[0]) / palmSize;
+      const isPinch = pinchDist < 0.40 && indexReach > 0.85;
+
+      const extendedCount = [index, middle, ring, pinky].filter(Boolean).length;
+
+      if (extendedCount === 0 && !isPinch) return { name: 'Puño cerrado', id: 'fist' };
+      if (isPinch && !middle && !ring && !pinky) return { name: 'Pinza', id: 'pinch' };
+      if (extendedCount === 0) return { name: 'Puño cerrado', id: 'fist' };
+
+      // Gestos específicos
+      if (index && middle && ring && pinky) return { name: 'Cuatro dedos', id: 'four' };
+      if (index && middle && !ring && pinky) return { name: 'Te quiero', id: 'love' };
+      if (!index && middle && ring && pinky) return { name: 'Tres abajo', id: 'threeDown' };
+      if (index && middle && ring && !pinky) return { name: 'Tres dedos', id: 'three' };
+      if (index && middle && !ring && !pinky) return { name: 'Paz', id: 'peace' };
+      if (index && !middle && !ring && pinky) return { name: 'Rock', id: 'rock' };
+      if (!index && !middle && !ring && pinky) return { name: 'Meñique', id: 'pinky' };
+      if (index && !middle && !ring && !pinky) return { name: 'Índice', id: 'point' };
+      return { name: 'Gesto libre', id: 'other' };
+    }
+
+    // Audio (sonido tipo coro)
+    let audio = null;
+    const target = { freq: 220, cutoff: 1400, gain: 0, vibrato: 0.0, voice: 'choir' };
+    const current = { freq: 220, cutoff: 1400, gain: 0, vibrato: 0.0 };
+
+    function initAudio() {
+      if (audio) return;
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      const ctxA = new Ctx();
+
+      // Voces principales (coro)
+      const osc1 = ctxA.createOscillator(); // saw -7
+      const osc2 = ctxA.createOscillator(); // saw +7
+      const osc3 = ctxA.createOscillator(); // triangle
+      const osc4 = ctxA.createOscillator(); // sub sine
+
+      osc1.type = 'sawtooth';
+      osc2.type = 'sawtooth';
+      osc3.type = 'triangle';
+      osc4.type = 'sine';
+      osc1.detune.value = -7;
+      osc2.detune.value = 7;
+
+      // Voz clara (índice)
+      const lead = ctxA.createOscillator();
+      lead.type = 'triangle';
+
+      // Voz de armonía (paz): quinta arriba
+      const harm = ctxA.createOscillator();
+      harm.type = 'triangle';
+
+      // Voz cristalina (tres dedos)
+      const bell = ctxA.createOscillator();
+      bell.type = 'sine';
+
+      const filter = ctxA.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 1400;
+      filter.Q.value = 1.2;
+
+      const body = ctxA.createBiquadFilter();
+      body.type = 'peaking';
+      body.frequency.value = 700;
+      body.Q.value = 0.8;
+      body.gain.value = 2.5;
+
+      const g1 = ctxA.createGain(); g1.gain.value = 0.34;
+      const g2 = ctxA.createGain(); g2.gain.value = 0.28;
+      const g3 = ctxA.createGain(); g3.gain.value = 0.28;
+      const g4 = ctxA.createGain(); g4.gain.value = 0.12;
+      const leadGain = ctxA.createGain(); leadGain.gain.value = 0.0;
+      const harmGain = ctxA.createGain(); harmGain.gain.value = 0.0;
+      const bellGain = ctxA.createGain(); bellGain.gain.value = 0.0;
+
+      // Vibrato (LFO)
+      const lfo = ctxA.createOscillator();
+      lfo.type = 'sine';
+      lfo.frequency.value = 5.2;
+      const lfoGain = ctxA.createGain();
+      lfoGain.gain.value = 0;
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc1.frequency);
+      lfoGain.connect(osc2.frequency);
+      lfoGain.connect(osc3.frequency);
+      lfoGain.connect(lead.frequency);
+      lfoGain.connect(harm.frequency);
+      lfoGain.connect(bell.frequency);
+
+      // Delay suave
+      const delay = ctxA.createDelay(1.0);
+      delay.delayTime.value = 0.28;
+      const delayFeedback = ctxA.createGain();
+      delayFeedback.gain.value = 0.25;
+      const delayFilter = ctxA.createBiquadFilter();
+      delayFilter.type = 'lowpass';
+      delayFilter.frequency.value = 2200;
+
+      const mixDry = ctxA.createGain(); mixDry.gain.value = 0.85;
+      const mixWet = ctxA.createGain(); mixWet.gain.value = 0.25;
+
+      const voiceGain = ctxA.createGain();
+      voiceGain.gain.value = 0;
+      const master = ctxA.createGain();
+      master.gain.value = 0.75;
+
+      osc1.connect(g1); osc2.connect(g2); osc3.connect(g3); osc4.connect(g4);
+      lead.connect(leadGain);
+      harm.connect(harmGain);
+      bell.connect(bellGain);
+
+      g1.connect(filter); g2.connect(filter); g3.connect(filter); g4.connect(filter);
+      leadGain.connect(filter);
+      harmGain.connect(filter);
+      bellGain.connect(filter);
+
+      filter.connect(body);
+      body.connect(voiceGain);
+
+      voiceGain.connect(mixDry);
+      mixDry.connect(master);
+
+      voiceGain.connect(delay);
+      delay.connect(delayFilter);
+      delayFilter.connect(delayFeedback);
+      delayFeedback.connect(delay);
+      delayFilter.connect(mixWet);
+      mixWet.connect(master);
+
+      master.connect(ctxA.destination);
+
+      [osc1,osc2,osc3,osc4,lead,harm,bell,lfo].forEach(o => o.start());
+
+      audio = {
+        ctx: ctxA, osc1, osc2, osc3, osc4, lead, harm, bell,
+        filter, body, g1,g2,g3,g4, leadGain, harmGain, bellGain,
+        lfo, lfoGain, voiceGain, master
+      };
+    }
+
+    async function ensureAudio() {
+      initAudio();
+      if (audio.ctx.state === 'suspended') await audio.ctx.resume();
+    }
+
+    function setVoiceMix(mode, t) {
+      // valores por defecto (coro)
+      let v = { g1:0.34, g2:0.28, g3:0.28, g4:0.12, lead:0.0, harm:0.0, bell:0.0, q:1.2 };
+
+      if (mode === 'point') {
+        v = { g1:0.06, g2:0.05, g3:0.10, g4:0.05, lead:0.55, harm:0.0, bell:0.0, q:2.5 };
+      } else if (mode === 'peace') {
+        v = { g1:0.20, g2:0.18, g3:0.16, g4:0.10, lead:0.10, harm:0.38, bell:0.0, q:1.4 };
+      } else if (mode === 'rock') {
+        v = { g1:0.30, g2:0.24, g3:0.10, g4:0.42, lead:0.0, harm:0.0, bell:0.0, q:1.0 };
+      } else if (mode === 'three') {
+        v = { g1:0.05, g2:0.04, g3:0.12, g4:0.06, lead:0.10, harm:0.0, bell:0.42, q:0.8 };
+      } else if (mode === 'pinch') {
+        v = { g1:0.28, g2:0.24, g3:0.22, g4:0.10, lead:0.10, harm:0.0, bell:0.0, q:1.6 };
+      }
+
+      audio.g1.gain.setTargetAtTime(v.g1, t, 0.08);
+      audio.g2.gain.setTargetAtTime(v.g2, t, 0.08);
+      audio.g3.gain.setTargetAtTime(v.g3, t, 0.08);
+      audio.g4.gain.setTargetAtTime(v.g4, t, 0.08);
+      audio.leadGain.gain.setTargetAtTime(v.lead, t, 0.06);
+      audio.harmGain.gain.setTargetAtTime(v.harm, t, 0.06);
+      audio.bellGain.gain.setTargetAtTime(v.bell, t, 0.06);
+      audio.filter.Q.setTargetAtTime(v.q, t, 0.08);
+    }
+
+    function updateAudio() {
+      if (!audio) return;
+      current.freq = lerp(current.freq, target.freq, 0.10);
+      current.cutoff = lerp(current.cutoff, target.cutoff, 0.10);
+      current.gain = lerp(current.gain, target.gain, 0.12);
+      current.vibrato = lerp(current.vibrato, target.vibrato, 0.10);
+
+      const t = audio.ctx.currentTime;
+      const freq = current.freq;
+
+      // Afinación según gesto
+      let base = freq;
+      let harmFreq = freq * Math.pow(2, 7/12); // quinta arriba
+      let bellFreq = freq * 2; // octava arriba
+      let subFreq = freq / 2;
+
+      if (target.voice === 'rock') {
+        base = freq / 2;       // más grave
+        subFreq = freq / 4;
+        harmFreq = freq / 2;
+        bellFreq = freq;
+      } else if (target.voice === 'peace') {
+        harmFreq = freq * Math.pow(2, 7/12); // quinta
+      } else if (target.voice === 'three') {
+        bellFreq = freq * 2;
+        harmFreq = freq * Math.pow(2, 12/12);
+      }
+
+      audio.osc1.frequency.setTargetAtTime(base, t, 0.04);
+      audio.osc2.frequency.setTargetAtTime(base, t, 0.04);
+      audio.osc3.frequency.setTargetAtTime(base, t, 0.04);
+      audio.osc4.frequency.setTargetAtTime(subFreq, t, 0.04);
+      audio.lead.frequency.setTargetAtTime(freq, t, 0.03);
+      audio.harm.frequency.setTargetAtTime(harmFreq, t, 0.04);
+      audio.bell.frequency.setTargetAtTime(bellFreq, t, 0.03);
+
+      audio.filter.frequency.setTargetAtTime(current.cutoff, t, 0.05);
+      audio.voiceGain.gain.setTargetAtTime(current.gain, t, 0.06);
+      audio.lfoGain.gain.setTargetAtTime(current.vibrato, t, 0.06);
+
+      setVoiceMix(target.voice, t);
+    }
+    // Visualización
+    function resize() {
+      const r = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.floor(r.width * dpr);
+      const h = Math.floor(r.height * dpr);
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function clear() {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.restore();
+    }
+
+    function drawHand(lm, gestureId, role) {
+      const r = canvas.getBoundingClientRect();
+      const w = r.width, h = r.height;
+      const pts = lm.map(p => ({ x: (1 - p.x) * w, y: p.y * h }));
+
+      const lines = [
+        [0,1],[1,2],[2,3],[3,4],
+        [0,5],[5,6],[6,7],[7,8],
+        [0,9],[9,10],[10,11],[11,12],
+        [0,13],[13,14],[14,15],[15,16],
+        [0,17],[17,18],[18,19],[19,20],
+        [5,9],[9,13],[13,17]
+      ];
+
+      const palette = {
+        fist:      { line: '160, 170, 175', tip: '#d6d6d6', glow: '160, 170, 175' },
+        open:      { line: '159, 227, 194', tip: '#fff6d8', glow: '159, 227, 194' },
+        four:      { line: '159, 227, 194', tip: '#fff6d8', glow: '159, 227, 194' },
+        point:     { line: '159, 227, 194', tip: '#d7fff0', glow: '159, 227, 194' },
+        peace:     { line: '255, 221, 150', tip: '#fff0c9', glow: '255, 221, 150' },
+        rock:      { line: '255, 160, 140', tip: '#ffd2c9', glow: '255, 160, 140' },
+        three:     { line: '170, 210, 255', tip: '#e6f2ff', glow: '170, 210, 255' },
+        pinch:     { line: '255, 200, 150', tip: '#ffd9a8', glow: '255, 200, 150' },
+        pinky:     { line: '255, 180, 220', tip: '#ffe3f1', glow: '255, 180, 220' },
+        love:      { line: '255, 210, 120', tip: '#fff0c2', glow: '255, 210, 120' },
+        threeDown: { line: '140, 230, 210', tip: '#dcfff7', glow: '140, 230, 210' },
+        other:     { line: '159, 227, 194', tip: '#fff6d8', glow: '159, 227, 194' }
+      };
+      const p = palette[gestureId] || palette.other;
+
+      ctx.save();
+      ctx.strokeStyle = `rgba(${p.line}, 0.18)`;
+      ctx.lineWidth = 8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (const [a,b] of lines) {
+        ctx.moveTo(pts[a].x, pts[a].y);
+        ctx.lineTo(pts[b].x, pts[b].y);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(${p.line}, 0.9)`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (const [a,b] of lines) {
+        ctx.moveTo(pts[a].x, pts[a].y);
+        ctx.lineTo(pts[b].x, pts[b].y);
+      }
+      ctx.stroke();
+
+      for (let i = 0; i < pts.length; i++) {
+        const tip = [4,8,12,16,20].includes(i);
+        ctx.fillStyle = tip ? p.tip : `rgb(${p.line})`;
+        ctx.beginPath();
+        ctx.arc(pts[i].x, pts[i].y, tip ? 5 : 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Centro de control
+      const c = palmCenter(lm);
+      const cx = (1 - c.x) * w;
+      const cy = c.y * h;
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 55);
+      g.addColorStop(0, `rgba(${p.glow}, 0.25)`);
+      g.addColorStop(1, `rgba(${p.glow}, 0)`);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 55, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Etiquetas
+      ctx.font = '12px DM Sans, system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(244, 241, 236, 0.92)';
+      ctx.textAlign = 'center';
+      const label = gestureLabel(gestureId);
+      const roleLabel = role ? (role + ' · ' + label) : label;
+      if (roleLabel) {
+        ctx.fillText(roleLabel, cx, Math.max(24, cy - 30));
+      }
+
+      ctx.restore();
+    }
+
+    function gestureLabel(id) {
+      const map = {
+        fist: 'Puño cerrado',
+        open: 'Mano abierta',
+        four: 'Cuatro dedos',
+        point: 'Índice',
+        pinch: 'Pinza',
+        peace: 'Paz',
+        rock: 'Rock',
+        three: 'Tres dedos',
+        pinky: 'Meñique',
+        love: 'Te quiero',
+        threeDown: 'Tres abajo',
+        other: 'Gesto libre'
+      };
+      return map[id] || '';
+    }
+
+    function effectLabel(id) {
+      const map = {
+        fist: 'Sin efecto',
+        open: 'Coro',
+        four: 'Coro',
+        point: 'Claro',
+        pinch: 'Vibrato',
+        peace: 'Armonía',
+        rock: 'Grave',
+        three: 'Cristal',
+        pinky: 'Suave',
+        love: 'Brillante',
+        threeDown: 'Eco',
+        other: 'Efecto suave'
+      };
+      return map[id] || '—';
+    }
+
+    // Seguimiento
+    let hands = null;
+    let busy = false;
+    let lastSend = 0;
+    let running = false;
+
+    function handScreenX(lm) {
+      // Coordenada X en pantalla (ya espejada)
+      const c = palmCenter(lm);
+      return 1 - c.x;
+    }
+
+    function applyState(noteGesture, effectGesture) {
+      // Mano de nota: define si suena y qué nota
+      const noteInfo = GESTURE_NOTES[noteGesture.id];
+
+      if (!noteInfo) {
+        target.gain = 0;
+        target.vibrato = 0;
+        target.voice = 'choir';
+        noteEl.textContent = '—';
+        gestureStateEl.textContent = 'Mano nota: ' + gestureLabel(noteGesture.id);
+      } else {
+        target.freq = midiToFreq(noteInfo.midi);
+        target.cutoff = 1700;
+        target.gain = 0.62;
+        target.voice = 'choir';
+        target.vibrato = 3;
+        noteEl.textContent = noteInfo.name;
+        gestureStateEl.textContent = 'Mano nota: ' + gestureLabel(noteGesture.id) + ' (' + noteInfo.label + ')';
+      }
+
+      // Mano de efecto (solo si hay segunda mano)
+      if (!effectGesture) {
+        effectStateEl.textContent = 'Mano efecto: —';
+        // sin segunda mano: sonido base limpio tipo coro
+        if (noteInfo) {
+          target.voice = 'choir';
+          target.vibrato = 3;
+          target.cutoff = 1600;
+        }
+        return;
+      }
+
+      effectStateEl.textContent = 'Mano efecto: ' + effectLabel(effectGesture.id);
+
+      if (!noteInfo) return; // si no hay nota, no hay sonido
+
+      switch (effectGesture.id) {
+        case 'pinch':
+          target.voice = 'pinch';
+          target.vibrato = 20;
+          target.cutoff = 1800;
+          break;
+        case 'three':
+          target.voice = 'three';
+          target.vibrato = 3;
+          target.cutoff = 3200;
+          break;
+        case 'peace':
+          target.voice = 'peace';
+          target.vibrato = 4;
+          target.cutoff = 1800;
+          break;
+        case 'rock':
+          target.voice = 'rock';
+          target.vibrato = 2;
+          target.cutoff = 900;
+          break;
+        case 'point':
+          target.voice = 'point';
+          target.vibrato = 2.5;
+          target.cutoff = 2400;
+          break;
+        case 'four':
+        case 'open':
+          target.voice = 'choir';
+          target.vibrato = 4;
+          target.cutoff = 2000;
+          break;
+        case 'pinky':
+          target.voice = 'choir';
+          target.vibrato = 2;
+          target.cutoff = 1200;
+          break;
+        case 'love':
+          target.voice = 'point';
+          target.vibrato = 3;
+          target.cutoff = 3000;
+          break;
+        case 'threeDown':
+          target.voice = 'peace';
+          target.vibrato = 5;
+          target.cutoff = 1600;
+          break;
+        case 'fist':
+        default:
+          target.voice = 'choir';
+          target.vibrato = 2;
+          target.cutoff = 1500;
+          break;
+      }
+    }
+
+    function onResults(results) {
+      busy = false;
+      resize();
+      clear();
+
+      const handsLm = results.multiHandLandmarks || [];
+
+      if (handsLm.length === 0) {
+        target.gain = 0;
+        target.vibrato = 0;
+        handStateEl.textContent = 'Manos: no detectadas';
+        gestureStateEl.textContent = 'Mano nota: —';
+        effectStateEl.textContent = 'Mano efecto: —';
+        noteEl.textContent = '—';
+        return;
+      }
+
+      // Ordenar por posición en pantalla (izquierda a derecha)
+      const sorted = handsLm.slice().sort((a, b) => handScreenX(a) - handScreenX(b));
+
+      let noteHand = null;
+      let effectHand = null;
+
+      if (sorted.length === 1) {
+        noteHand = sorted[0];
+      } else {
+        // izquierda = efectos, derecha = notas
+        effectHand = sorted[0];
+        noteHand = sorted[1];
+      }
+
+      // Dibujar manos
+      if (effectHand) {
+        drawHand(effectHand, detectGesture(effectHand).id, 'Efecto');
+      }
+      if (noteHand) {
+        drawHand(noteHand, detectGesture(noteHand).id, 'Nota');
+      }
+
+      const noteGesture = detectGesture(noteHand);
+      const effectGesture = effectHand ? detectGesture(effectHand) : null;
+
+      handStateEl.textContent = sorted.length === 1 ? '1 mano detectada' : '2 manos detectadas';
+      applyState(noteGesture, effectGesture);
+    }
+
+    async function loop(ts) {
+      requestAnimationFrame(loop);
+      updateAudio();
+
+      if (!running || !hands || !video.videoWidth) return;
+      if (busy) return;
+      if (ts - lastSend < 66) return;
+      lastSend = ts;
+      busy = true;
+      try {
+        await hands.send({ image: video });
+      } catch (e) {
+        busy = false;
+      }
+    }
+
+    async function start() {
+      startBtn.disabled = true;
+      statusEl.className = 'status';
+
+      // 1) Pedir cámara primero (para que el navegador muestre el permiso)
+      statusEl.textContent = 'Pidiendo permiso de cámara... (revisa el aviso del navegador)';
+      let stream = null;
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('Este navegador no permite usar la cámara aquí. Prueba abrir la página en Chrome o Safari.');
+        }
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: { facingMode: { ideal: 'user' }, width: { ideal: 1280 }, height: { ideal: 720 } }
+          });
+        } catch (err) {
+          // Segundo intento: configuración simple para mayor compatibilidad
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: true
+          });
+        }
+      } catch (e) {
+        let msg = 'No se pudo acceder a la cámara. Revisa los permisos.';
+        if (e && e.name === 'NotAllowedError') {
+          msg = 'Permiso de cámara denegado. Activa la cámara en los permisos del navegador y vuelve a intentar.';
+        } else if (e && e.name === 'NotFoundError') {
+          msg = 'No se encontró una cámara en tu dispositivo.';
+        } else if (e && e.name === 'NotReadableError') {
+          msg = 'La cámara está en uso por otra app o no se pudo leer.';
+        } else if (e && e.name === 'SecurityError') {
+          msg = 'El navegador bloqueó la cámara aquí. Abre la página en una pestaña nueva o descarga el archivo.';
+        } else if (e && e.message) {
+          msg = e.message;
+        }
+        statusEl.textContent = msg;
+        statusEl.className = 'status error';
+        startBtn.disabled = false;
+        startBtn.textContent = 'Intentar de nuevo';
+        return;
+      }
+
+      // 2) Mostrar cámara
+      try {
+        video.srcObject = stream;
+        video.setAttribute('playsinline', '');
+        video.setAttribute('webkit-playsinline', '');
+        video.muted = true;
+        await new Promise((resolve) => {
+          video.onloadedmetadata = () => resolve();
+          setTimeout(resolve, 1500);
+        });
+        await video.play();
+      } catch (e) {
+        console.warn('No se pudo reproducir el video automáticamente:', e);
+      }
+
+      // 3) Iniciar sonido
+      statusEl.textContent = 'Iniciando sonido...';
+      try {
+        await ensureAudio();
+      } catch (e) {
+        statusEl.textContent = 'No se pudo iniciar el sonido. Toca la pantalla e intenta de nuevo.';
+        statusEl.className = 'status error';
+        startBtn.disabled = false;
+        startBtn.textContent = 'Intentar de nuevo';
+        return;
+      }
+
+      // 4) Cargar MediaPipe
+      statusEl.textContent = 'Cargando detección de manos...';
+      try {
+        if (typeof Hands === 'undefined') {
+          throw new Error('MediaPipe no cargó. Revisa tu conexión a internet.');
+        }
+        hands = new Hands({
+          locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+        });
+        hands.setOptions({
+          maxNumHands: 2,
+          modelComplexity: 1,
+          minDetectionConfidence: 0.7,
+          minTrackingConfidence: 0.6
+        });
+        hands.onResults(onResults);
+      } catch (e) {
+        statusEl.textContent = 'No se pudo cargar el modelo: ' + (e.message || e);
+        statusEl.className = 'status error';
+        startBtn.disabled = false;
+        startBtn.textContent = 'Intentar de nuevo';
+        return;
+      }
+
+      overlay.classList.add('hidden');
+      startBtn.textContent = 'Cámara activa';
+      statusEl.textContent = 'Listo. Usa gestos para tocar notas.';
+      statusEl.className = 'status';
+      running = true;
+    }
+
+    startBtn.addEventListener('click', start);
+    window.addEventListener('resize', resize);
+    resize();
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>
