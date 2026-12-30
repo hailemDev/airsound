@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <title>AirSound</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -535,6 +538,7 @@
 
     <div class="bottom-row">
       <p class="status" id="status">Listo cuando tú lo estés.</p>
+      <p class="small-note" id="diag">Diagnóstico: —</p>
       <p class="small-note">Si no aparece el aviso de cámara, abre la página en una pestaña nueva o descárgala.</p>
     </div>
   </div>
@@ -547,6 +551,7 @@
     const overlay = document.getElementById('overlay');
     const startBtn = document.getElementById('startBtn');
     const statusEl = document.getElementById('status');
+    const diagEl = document.getElementById('diag');
     const noteEl = document.getElementById('note');
     const handStateEl = document.getElementById('handState');
     const gestureStateEl = document.getElementById('gestureState');
@@ -1101,19 +1106,45 @@
       }
     }
 
-    function onResults(results) {
-      busy = false;
-      try { onResultsInner(results); } catch (e) {
-        console.warn('AirSound: error dibujando un frame', e);
-      }
+    // --- Motores de detección y diagnóstico en pantalla ---
+    // En el Samsung el motor clásico puede quedarse sin responder (GPU/WebGL);
+    // por eso el motor principal es el nuevo de MediaPipe en CPU, con el
+    // clásico como respaldo, y un diagnóstico visible si algo falla.
+    let engineKind = null; // 'vision' | 'legacy'
+    let engineName = 'ninguno';
+    let landmarker = null;
+    let resultsReceived = 0;
+    let framesSent = 0;
+    let lastErrorText = '';
+    let lastDiagAt = 0;
+    let lastVisionTs = 0;
+    let runningSince = 0;
+    let watchdogTried = false;
+    let switching = false;
+    const snapshot = document.createElement('canvas');
+
+    function timeoutReject(ms, msg) {
+      return new Promise((_, reject) => setTimeout(() => reject(new Error(msg)), ms));
     }
 
-    function onResultsInner(results) {
+    function takeSnapshot() {
+      const vw = video.videoWidth || 0;
+      const vh = video.videoHeight || 0;
+      if (!vw || !vh || video.readyState < 2) return null;
+      const w = Math.min(640, vw);
+      const h = Math.max(1, Math.round((vh * w) / vw));
+      if (snapshot.width !== w || snapshot.height !== h) {
+        snapshot.width = w;
+        snapshot.height = h;
+      }
+      snapshot.getContext('2d').drawImage(video, 0, 0, w, h);
+      return snapshot;
+    }
+
+    function handleLandmarks(handsLm) {
+      resultsReceived++;
       resize();
       clear();
-
-      const handsLm = results.multiHandLandmarks || [];
-
       if (handsLm.length === 0) {
         target.gain = 0;
         target.vibrato = 0;
@@ -1123,69 +1154,121 @@
         noteEl.textContent = '—';
         return;
       }
-
-      // Ordenar por posición en pantalla (izquierda a derecha)
       const sorted = handsLm.slice().sort((a, b) => handScreenX(a) - handScreenX(b));
-
       let noteHand = null;
       let effectHand = null;
-
       if (sorted.length === 1) {
         noteHand = sorted[0];
       } else {
-        // izquierda = efectos, derecha = notas
         effectHand = sorted[0];
         noteHand = sorted[1];
       }
-
-      // Dibujar manos
-      if (effectHand) {
-        drawHand(effectHand, detectGesture(effectHand).id, 'Efecto');
-      }
-      if (noteHand) {
-        drawHand(noteHand, detectGesture(noteHand).id, 'Nota');
-      }
-
+      if (effectHand) drawHand(effectHand, detectGesture(effectHand).id, 'Efecto');
+      if (noteHand) drawHand(noteHand, detectGesture(noteHand).id, 'Nota');
       const noteGesture = detectGesture(noteHand);
       const effectGesture = effectHand ? detectGesture(effectHand) : null;
-
       handStateEl.textContent = sorted.length === 1 ? '1 mano detectada' : '2 manos detectadas';
       applyState(noteGesture, effectGesture);
+    }
+
+    function onResults(results) {
+      try { handleLandmarks(results.multiHandLandmarks || []); } catch (e) {
+        console.warn('AirSound: error dibujando un frame', e);
+      }
+    }
+
+    function updateDiag(ts) {
+      if (!diagEl || ts - lastDiagAt < 500) return;
+      lastDiagAt = ts;
+      diagEl.textContent = 'v3 · Motor: ' + engineName + ' · Cámara: ' + (video.videoWidth || 0) + 'x' + (video.videoHeight || 0) + ' · Enviados: ' + framesSent + ' · Respuestas: ' + resultsReceived + (lastErrorText ? ' · Error: ' + lastErrorText : '');
+    }
+
+    async function initVision() {
+      const mod = await Promise.race([
+        import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs'),
+        timeoutReject(25000, 'La librería de visión tardó demasiado')
+      ]);
+      const vision = await mod.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+      landmarker = await Promise.race([
+        mod.HandLandmarker.createFromOptions(vision, {
+          baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: 'CPU' },
+          runningMode: 'VIDEO',
+          numHands: 2,
+          minHandDetectionConfidence: 0.35,
+          minHandPresenceConfidence: 0.35,
+          minTrackingConfidence: 0.35
+        }),
+        timeoutReject(25000, 'El modelo de manos tardó demasiado')
+      ]);
+      engineKind = 'vision';
+      engineName = 'Visión';
+    }
+
+    async function initLegacy() {
+      if (typeof Hands === 'undefined') throw new Error('MediaPipe no cargó. Revisa tu conexión a internet.');
+      hands = new Hands({ locateFile: (f) => 'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/' + f });
+      hands.setOptions({ maxNumHands: 2, modelComplexity: 0, minDetectionConfidence: 0.35, minTrackingConfidence: 0.35 });
+      hands.onResults(onResults);
+      if (typeof hands.initialize === 'function') {
+        await Promise.race([hands.initialize(), timeoutReject(20000, 'El modelo de manos tardó demasiado')]);
+      }
+      engineKind = 'legacy';
+      engineName = 'Clásico';
+    }
+
+    async function switchEngine() {
+      if (switching) return;
+      switching = true;
+      statusEl.textContent = 'Cambiando el motor de detección...';
+      try {
+        if (engineKind === 'vision') await initLegacy(); else await initVision();
+        statusEl.textContent = 'Detección funcionando. Mueve la mano frente a la cámara.';
+        statusEl.className = 'status';
+      } catch (e) {
+        lastErrorText = (e && e.message) || String(e);
+        console.warn('AirSound: no se pudo cambiar de motor', e);
+      }
+      switching = false;
     }
 
     async function loop(ts) {
       requestAnimationFrame(loop);
       updateAudio();
-
-      if (!running || !hands || !video.videoWidth) return;
-      if (busy) return;
-      // Solo frames nuevos y listos: en el Samsung enviar el mismo frame
-      // congelado o uno a medio cargar hacía que nunca detectara nada.
+      if (!running || !engineKind || !video.videoWidth) return;
+      if (busy || switching) return;
       if (video.readyState < 2) return;
+      if (video.paused && video.srcObject) { video.play().catch(() => {}); return; }
       if (video.currentTime === lastVideoTime) return;
       if (ts - lastSend < 66) return;
       lastSend = ts;
       lastVideoTime = video.currentTime;
-      busy = true;
-      try {
-        await Promise.race([
-          hands.send({ image: video }),
-          new Promise((_, reject) => setTimeout(() => reject(new Error('La detección no respondió a tiempo')), 4000))
-        ]);
-        if (sendErrorCount > 0) {
-          sendErrorCount = 0;
-          statusEl.textContent = 'Detección funcionando. Mueve la mano frente a la cámara.';
-          statusEl.className = 'status';
-        }
-      } catch (e) {
-        busy = false;
-        sendErrorCount++;
-        console.warn('AirSound: error de detección', e);
-        if (sendErrorCount === 1 || sendErrorCount % 15 === 0) {
-          statusEl.textContent = 'Error de detección: ' + (e && e.message ? e.message : e) + '. Toca la pantalla e inténtalo de nuevo.';
-          statusEl.className = 'status error';
-        }
+      if (!watchdogTried && resultsReceived === 0 && runningSince && ts - runningSince > 9000) {
+        watchdogTried = true;
+        switchEngine();
+        return;
       }
+      const frame = takeSnapshot();
+      if (!frame) return;
+      busy = true;
+      framesSent++;
+      try {
+        if (engineKind === 'vision') {
+          const now = Math.max(Math.floor(performance.now()), lastVisionTs + 1);
+          lastVisionTs = now;
+          const res = landmarker.detectForVideo(frame, now);
+          handleLandmarks((res && res.landmarks) || []);
+        } else {
+          await hands.send({ image: frame });
+        }
+        if (resultsReceived > 0) lastErrorText = '';
+      } catch (e) {
+        sendErrorCount++;
+        lastErrorText = (e && e.message) ? e.message : String(e);
+        console.warn('AirSound: error de detección', e);
+      } finally {
+        busy = false;
+      }
+      updateDiag(ts);
     }
 
     async function start() {
@@ -1263,28 +1346,15 @@
         return;
       }
 
-      // 4) Cargar MediaPipe
+      // 4) Cargar el detector de manos (motor nuevo en CPU; si falla, el clásico)
       statusEl.textContent = 'Cargando detección de manos...';
       try {
-        if (typeof Hands === 'undefined') {
-          throw new Error('MediaPipe no cargó. Revisa tu conexión a internet.');
-        }
-        hands = new Hands({
-          locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${file}`
-        });
-        hands.setOptions({
-          maxNumHands: 2,
-          modelComplexity: 1,
-          // 0.7/0.6 dejaba fuera manos reales con la cámara frontal del Samsung.
-          minDetectionConfidence: 0.5,
-          minTrackingConfidence: 0.5
-        });
-        hands.onResults(onResults);
-        if (typeof hands.initialize === 'function') {
-          await Promise.race([
-            hands.initialize(),
-            new Promise((_, reject) => setTimeout(() => reject(new Error('El modelo de manos tardó demasiado en cargar')), 20000))
-          ]);
+        try {
+          await initVision();
+        } catch (eVision) {
+          console.warn('AirSound: el motor nuevo no cargó, usando el clásico', eVision);
+          lastErrorText = (eVision && eVision.message) || String(eVision);
+          await initLegacy();
         }
       } catch (e) {
         statusEl.textContent = 'No se pudo cargar el modelo: ' + (e.message || e);
@@ -1299,6 +1369,8 @@
       statusEl.textContent = 'Listo. Usa gestos para tocar notas.';
       statusEl.className = 'status';
       running = true;
+      runningSince = performance.now();
+      if (diagEl) diagEl.textContent = 'v3 · Motor: ' + engineName + ' · Cámara: ' + (video.videoWidth || 0) + 'x' + (video.videoHeight || 0) + ' · Enviados: 0 · Respuestas: 0';
     }
 
     startBtn.addEventListener('click', start);
