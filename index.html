@@ -538,7 +538,7 @@
       <p class="small-note">Si no aparece el aviso de cámara, abre la página en una pestaña nueva o descárgala.</p>
     </div>
   </div>
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <script>
   (() => {
     const video = document.getElementById('video');
@@ -607,7 +607,7 @@
 
     function fingerIsExtended(lm, tip, pip) {
       // Más robusto: la punta está más lejos de la muñeca que la articulación media
-      return dist(lm[tip], lm[0]) > dist(lm[pip], lm[0]) * 1.12;
+      return dist(lm[tip], lm[0]) > dist(lm[pip], lm[0]) * 1.08;
     }
 
     function detectGesture(lm) {
@@ -760,7 +760,14 @@
 
     async function ensureAudio() {
       initAudio();
-      if (audio.ctx.state === 'suspended') await audio.ctx.resume();
+      if (audio.ctx.state === 'suspended') {
+        try {
+          await Promise.race([
+            audio.ctx.resume(),
+            new Promise((res) => setTimeout(res, 2000))
+          ]);
+        } catch (e) { /* el sonido puede arrancar con el siguiente toque */ }
+      }
     }
 
     function setVoiceMix(mode, t) {
@@ -851,10 +858,22 @@
       ctx.restore();
     }
 
+    function landmarkToScreen(p) {
+      const r = canvas.getBoundingClientRect();
+      const w = r.width, h = r.height;
+      const vw = video.videoWidth || w;
+      const vh = video.videoHeight || h;
+      const scale = Math.max(w / vw, h / vh); // object-fit: cover
+      const drawnW = vw * scale, drawnH = vh * scale;
+      const offX = (w - drawnW) / 2, offY = (h - drawnH) / 2;
+      // El video se muestra espejado (scaleX(-1)): se refleja la X ya recortada.
+      return { x: w - (p.x * drawnW + offX), y: p.y * drawnH + offY };
+    }
+
     function drawHand(lm, gestureId, role) {
       const r = canvas.getBoundingClientRect();
       const w = r.width, h = r.height;
-      const pts = lm.map(p => ({ x: (1 - p.x) * w, y: p.y * h }));
+      const pts = lm.map(p => landmarkToScreen(p));
 
       const lines = [
         [0,1],[1,2],[2,3],[3,4],
@@ -910,9 +929,9 @@
       }
 
       // Centro de control
-      const c = palmCenter(lm);
-      const cx = (1 - c.x) * w;
-      const cy = c.y * h;
+      const c = landmarkToScreen(palmCenter(lm));
+      const cx = c.x;
+      const cy = c.y;
       const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 55);
       g.addColorStop(0, `rgba(${p.glow}, 0.25)`);
       g.addColorStop(1, `rgba(${p.glow}, 0)`);
@@ -980,6 +999,8 @@
     let hands = null;
     let busy = false;
     let lastSend = 0;
+    let lastVideoTime = -1;
+    let sendErrorCount = 0;
     let running = false;
 
     function handScreenX(lm) {
@@ -1082,6 +1103,12 @@
 
     function onResults(results) {
       busy = false;
+      try { onResultsInner(results); } catch (e) {
+        console.warn('AirSound: error dibujando un frame', e);
+      }
+    }
+
+    function onResultsInner(results) {
       resize();
       clear();
 
@@ -1132,13 +1159,32 @@
 
       if (!running || !hands || !video.videoWidth) return;
       if (busy) return;
+      // Solo frames nuevos y listos: en el Samsung enviar el mismo frame
+      // congelado o uno a medio cargar hacía que nunca detectara nada.
+      if (video.readyState < 2) return;
+      if (video.currentTime === lastVideoTime) return;
       if (ts - lastSend < 66) return;
       lastSend = ts;
+      lastVideoTime = video.currentTime;
       busy = true;
       try {
-        await hands.send({ image: video });
+        await Promise.race([
+          hands.send({ image: video }),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('La detección no respondió a tiempo')), 4000))
+        ]);
+        if (sendErrorCount > 0) {
+          sendErrorCount = 0;
+          statusEl.textContent = 'Detección funcionando. Mueve la mano frente a la cámara.';
+          statusEl.className = 'status';
+        }
       } catch (e) {
         busy = false;
+        sendErrorCount++;
+        console.warn('AirSound: error de detección', e);
+        if (sendErrorCount === 1 || sendErrorCount % 15 === 0) {
+          statusEl.textContent = 'Error de detección: ' + (e && e.message ? e.message : e) + '. Toca la pantalla e inténtalo de nuevo.';
+          statusEl.className = 'status error';
+        }
       }
     }
 
@@ -1156,7 +1202,7 @@
         try {
           stream = await navigator.mediaDevices.getUserMedia({
             audio: false,
-            video: { facingMode: { ideal: 'user' }, width: { ideal: 1280 }, height: { ideal: 720 } }
+            video: { facingMode: { ideal: 'user' }, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }
           });
         } catch (err) {
           // Segundo intento: configuración simple para mayor compatibilidad
@@ -1196,6 +1242,11 @@
           setTimeout(resolve, 1500);
         });
         await video.play();
+        await Promise.race([
+          new Promise((res) => video.addEventListener('playing', res, { once: true })),
+          new Promise((res) => setTimeout(res, 2500))
+        ]);
+        if (video.paused) { try { await video.play(); } catch (e2) { /* se reintenta al tocar la pantalla */ } }
       } catch (e) {
         console.warn('No se pudo reproducir el video automáticamente:', e);
       }
@@ -1219,15 +1270,22 @@
           throw new Error('MediaPipe no cargó. Revisa tu conexión a internet.');
         }
         hands = new Hands({
-          locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+          locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${file}`
         });
         hands.setOptions({
           maxNumHands: 2,
           modelComplexity: 1,
-          minDetectionConfidence: 0.7,
-          minTrackingConfidence: 0.6
+          // 0.7/0.6 dejaba fuera manos reales con la cámara frontal del Samsung.
+          minDetectionConfidence: 0.5,
+          minTrackingConfidence: 0.5
         });
         hands.onResults(onResults);
+        if (typeof hands.initialize === 'function') {
+          await Promise.race([
+            hands.initialize(),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('El modelo de manos tardó demasiado en cargar')), 20000))
+          ]);
+        }
       } catch (e) {
         statusEl.textContent = 'No se pudo cargar el modelo: ' + (e.message || e);
         statusEl.className = 'status error';
@@ -1244,6 +1302,9 @@
     }
 
     startBtn.addEventListener('click', start);
+    video.addEventListener('click', () => {
+      if (video.paused && video.srcObject) { video.play().catch(() => {}); }
+    });
     window.addEventListener('resize', resize);
     resize();
     requestAnimationFrame(loop);
