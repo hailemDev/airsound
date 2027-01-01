@@ -488,10 +488,23 @@
     .library-list strong { display:block; color:#fff; margin-bottom:2px; }
     @media (max-width:400px) { .library-columns { gap:10px; padding:0 12px 22px; } .library-list li { gap:6px; font-size:12px; } .library-list li span { width:27px; height:27px; } .library-columns h3 { font-size:14px; } }
     @media (prefers-reduced-motion:reduce) { .library-panel,.library-inner,.library-label,.library-chevron { transition:none !important; } }
+
+    /* Cabecera: marca y estado juntos, con texto legible en móvil. */
+    .header-line { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-bottom:20px; }
+    .header-line .brand { flex:0 0 auto; margin:0; padding-top:8px; white-space:nowrap; }
+    .header-line .stage-top { flex:1 1 270px; min-width:0; max-width:360px; padding:9px 10px; background:rgba(27,20,20,.92); border-radius:13px; display:flex; flex-direction:column; flex-wrap:nowrap; align-items:stretch; gap:4px; }
+    .header-line .stage-top > div:first-child { display:flex; align-items:baseline; gap:8px; }
+    .header-line .stage-label { font-size:11px; line-height:1.3; letter-spacing:.03em; }
+    .header-line .stage-note { font-size:18px; line-height:1.1; margin:0; }
+    .header-line .stage-meta { text-align:left; font-size:13px; line-height:1.4; padding:0; overflow-wrap:anywhere; }
+    .stage { margin-top:0; }
+    @media(max-width:400px){.header-line{gap:6px}.header-line .brand{font-size:13px;gap:5px}.header-line .brand-icon,.header-line .brand-icon svg{width:23px;height:23px}.header-line .stage-top{padding:8px}.header-line .stage-meta{font-size:12px}.header-line .stage-label{font-size:10px}}
+
   </style>
 </head>
 <body>
   <div class="app">
+    <div class="header-line">
     <div class="brand">
       <span class="brand-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -501,6 +514,19 @@
         </svg>
       </span>
       <span>AIR SOUND</span>
+    </div>
+      <div class="stage-top">
+        <div>
+          <p class="stage-label">Tu escenario</p>
+          <p class="stage-note"><span id="note">—</span></p>
+        </div>
+        <div class="stage-meta">
+          <div><strong id="handState">Manos: no detectadas</strong></div>
+          <div id="gestureState">Mano nota: —</div>
+          <div id="effectState">Tipo de sonido: —</div>
+        </div>
+      </div>
+
     </div>
 
     <fieldset class="role-picker" aria-describedby="effectRoleHelp">
@@ -514,21 +540,9 @@
 
     <div class="hero">
       <h1>Bienvenido.</h1>
-      <p>Gracias por estar aquí. <span class="soft">Mueve tus manos para crear música en el aire.</span></p>
     </div>
 
     <div class="stage-card">
-      <div class="stage-top">
-        <div>
-          <p class="stage-label">Tu escenario</p>
-          <p class="stage-note"><span id="note">—</span></p>
-        </div>
-        <div class="stage-meta">
-          <div><strong id="handState">Manos: no detectadas</strong></div>
-          <div id="gestureState">Mano nota: —</div>
-          <div id="effectState">Tipo de sonido: —</div>
-        </div>
-      </div>
 
       <div class="stage">
         <div class="stage-view">
