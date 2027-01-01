@@ -466,6 +466,28 @@
     .role-option:last-child svg { transform: scaleX(-1); }
     .role-help { margin: 8px 0 0; font-size: 13px; }
     @media (max-width:520px) { .role-picker { margin-bottom: 18px; } .role-help { max-width: 34ch; } }
+
+    /* Biblioteca compacta que se expande debajo de la cámara */
+    .gesture-library { background:#171112; color:#fff; border-top:1px solid rgba(255,255,255,.12); }
+    .library-toggle { width:100%; min-height:68px; padding:18px 22px; display:flex; align-items:center; justify-content:center; position:relative; background:transparent; border:0; color:white; cursor:pointer; font:700 18px inherit; font-family:inherit; font-size:18px; }
+    .library-toggle:focus-visible { outline:3px solid white; outline-offset:-4px; }
+    .library-label { transition:opacity .18s ease, transform .18s ease; }
+    .library-chevron { position:absolute; right:22px; font-size:25px; transition:transform .35s ease; }
+    .gesture-library.is-open .library-label { opacity:0; transform:translateY(-8px); }
+    .gesture-library.is-open .library-chevron { transform:rotate(180deg); }
+    .library-panel { display:grid; grid-template-rows:0fr; transition:grid-template-rows .42s ease; }
+    .gesture-library.is-open .library-panel { grid-template-rows:1fr; }
+    .library-inner { min-height:0; overflow:hidden; opacity:0; transform:translateY(-12px); transition:opacity .28s ease, transform .35s ease; }
+    .gesture-library.is-open .library-inner { opacity:1; transform:translateY(0); transition-delay:.12s; }
+    .library-columns { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px; padding:0 20px 24px; }
+    .library-columns section { min-width:0; }
+    .library-columns h3 { margin:0 0 16px; font-size:15px; line-height:1.25; }
+    .library-list { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:14px; }
+    .library-list li { display:flex; align-items:flex-start; gap:9px; font-size:13px; line-height:1.35; color:rgba(255,255,255,.76); }
+    .library-list li span { width:30px; height:30px; flex:none; border:1px solid rgba(255,255,255,.13); border-radius:9px; background:rgba(255,255,255,.08); display:grid; place-items:center; }
+    .library-list strong { display:block; color:#fff; margin-bottom:2px; }
+    @media (max-width:400px) { .library-columns { gap:10px; padding:0 12px 22px; } .library-list li { gap:6px; font-size:12px; } .library-list li span { width:27px; height:27px; } .library-columns h3 { font-size:14px; } }
+    @media (prefers-reduced-motion:reduce) { .library-panel,.library-inner,.library-label,.library-chevron { transition:none !important; } }
   </style>
 </head>
 <body>
@@ -522,26 +544,42 @@
           </div>
         </div>
 
-        <div class="manual" aria-label="Manual de instrucciones">
-          <p class="manual-title">Manual</p>
-          <ul class="manual-list">
-            <li><span class="manual-icon">4</span><div><strong>Cuatro dedos</strong>Nota Do (C)</div></li>
-            <li><span class="manual-icon">☝️</span><div><strong>Índice</strong>Nota Mi♭ (Eb)</div></li>
-            <li><span class="manual-icon">✌️</span><div><strong>Paz</strong>Nota Sol (G)</div></li>
-            <li><span class="manual-icon">🤘</span><div><strong>Rock</strong>Nota La♭ (G#)</div></li>
-            <li><span class="manual-icon">3</span><div><strong>Tres dedos</strong>Nota Si♭ (Bb)</div></li>
-            <li><span class="manual-icon">🤟</span><div><strong>Te quiero</strong>Nota Re (D)</div></li>
-            <li><span class="manual-icon">🤙</span><div><strong>Meñique</strong>Nota Re♭ (Db)</div></li>
-            <li><span class="manual-icon">🖐️</span><div><strong>Tres abajo</strong>Nota Fa (F)</div></li>
-            <li><span class="manual-icon">🤏</span><div><strong>Pinza</strong>Nota Do alta (C5)</div></li>
-            <li><span class="manual-icon">✊</span><div><strong>Puño</strong>Silencio</div></li>
-          </ul>
-          <div class="manual-divider"></div>
-          <ul class="manual-list">
-            <li><span class="manual-icon">🙌</span><div><strong>2 manos</strong>Una toca notas, la otra cambia el tipo de sonido</div></li>
-            <li><span class="manual-icon">✨</span><div><strong>Efectos</strong>Pinza: ondulado · Rock: gruñido · Índice: agudo · Tres dedos: cristal · Paz: armonía</div></li>
-          </ul>
-        </div>
+        <section class="gesture-library" aria-label="Biblioteca de gestos y efectos">
+          <button type="button" class="library-toggle" id="libraryToggle" aria-expanded="false" aria-controls="libraryContent">
+            <span class="library-label">Biblioteca</span>
+            <span class="library-chevron" aria-hidden="true">⌄</span>
+          </button>
+          <div class="library-panel" id="libraryContent" aria-hidden="true" inert>
+            <div class="library-inner">
+              <div class="library-columns">
+                <section><h3>Gestos</h3><ul class="library-list">
+                  <li><span>🖐️</span><div><strong>Cuatro dedos</strong>Do (C)</div></li>
+                  <li><span>☝️</span><div><strong>Índice</strong>Mi♭ (Eb)</div></li>
+                  <li><span>✌️</span><div><strong>Paz</strong>Sol (G)</div></li>
+                  <li><span>🤘</span><div><strong>Rock</strong>La♭ (Ab)</div></li>
+                  <li><span>3</span><div><strong>Tres dedos</strong>Si♭ (Bb)</div></li>
+                  <li><span>🤟</span><div><strong>Te quiero</strong>Re (D)</div></li>
+                  <li><span>🤙</span><div><strong>Meñique</strong>Re♭ (Db)</div></li>
+                  <li><span>🖐️</span><div><strong>Tres abajo</strong>Fa (F)</div></li>
+                  <li><span>🤏</span><div><strong>Pinza</strong>Do alto (C5)</div></li>
+                  <li><span>✊</span><div><strong>Puño</strong>Silencio</div></li>
+                </ul></section>
+                <section><h3>Efectos de sonido</h3><ul class="library-list">
+                  <li><span>🤏</span><div><strong>Pinza</strong>Ondulado</div></li>
+                  <li><span>🤘</span><div><strong>Rock</strong>Gruñido</div></li>
+                  <li><span>☝️</span><div><strong>Índice</strong>Agudo</div></li>
+                  <li><span>3</span><div><strong>Tres dedos</strong>Cristal</div></li>
+                  <li><span>✌️</span><div><strong>Paz</strong>Armonía</div></li>
+                  <li><span>🖐️</span><div><strong>Cuatro dedos</strong>Coro</div></li>
+                  <li><span>🤙</span><div><strong>Meñique</strong>Suave</div></li>
+                  <li><span>🤟</span><div><strong>Te quiero</strong>Brillante</div></li>
+                  <li><span>🖐️</span><div><strong>Tres abajo</strong>Eco</div></li>
+                  <li><span>✊</span><div><strong>Puño</strong>Sin efecto</div></li>
+                </ul></section>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
 
@@ -565,6 +603,17 @@
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <script>
   (() => {
+
+    const libraryToggle = document.getElementById('libraryToggle');
+    const libraryContent = document.getElementById('libraryContent');
+    libraryToggle.addEventListener('click', () => {
+      const open = libraryToggle.getAttribute('aria-expanded') !== 'true';
+      libraryToggle.setAttribute('aria-expanded', String(open));
+      libraryToggle.setAttribute('aria-label', open ? 'Cerrar biblioteca' : 'Abrir biblioteca');
+      libraryContent.setAttribute('aria-hidden', String(!open));
+      libraryContent.inert = !open;
+      libraryToggle.closest('.gesture-library').classList.toggle('is-open', open);
+    });
     const video = document.getElementById('video');
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
