@@ -455,6 +455,17 @@
       .hero h1 { font-size: 46px; }
       .overlay-card h2 { font-size: 32px; }
     }
+    .role-picker { margin: 0 0 24px; padding: 0; border: 0; }
+    .role-picker legend { margin-bottom: 10px; font-size: 15px; font-weight: 800; }
+    .role-options { display: flex; gap: 12px; }
+    .role-option { display: grid; justify-items: center; gap: 5px; font-size: 13px; font-weight: 700; }
+    .role-button { display: grid; place-items: center; width: 66px; height: 54px; border: 1px solid #ffffff80; border-radius: 15px; background: #b62920; color: #fff; cursor: pointer; }
+    .role-button[aria-pressed="true"] { background: #fff; border-color: #fff; color: #881f18; }
+    .role-button:focus-visible { outline: 3px solid #211110; outline-offset: 3px; }
+    .role-button svg { width: 29px; height: 29px; }
+    .role-option:last-child svg { transform: scaleX(-1); }
+    .role-help { margin: 8px 0 0; font-size: 13px; }
+    @media (max-width:520px) { .role-picker { margin-bottom: 18px; } .role-help { max-width: 34ch; } }
   </style>
 </head>
 <body>
@@ -470,6 +481,15 @@
       <span>AIR SOUND</span>
     </div>
 
+    <fieldset class="role-picker" aria-describedby="effectRoleHelp">
+      <legend>Tipo de sonido</legend>
+      <div class="role-options">
+        <div class="role-option"><button type="button" class="role-button" data-effect-hand="Left" aria-pressed="true" aria-labelledby="effectLeft"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21 4 16a3 3 0 0 1 4.5-3.8L11 15V9a2.5 2.5 0 0 1 5 0V6a2.5 2.5 0 0 1 5 0v3a2.5 2.5 0 0 1 5 0v3a2 2 0 0 1 4 0v7c0 4-2 7-5 9H13c-2-1-4-4-5-7Z"/><path d="M16 9v6m5-6v6m5-3v4M11 15l3 2h6a2.2 2.2 0 0 1 0 4h-4"/></svg></button><span id="effectLeft">Izquierda</span></div>
+        <div class="role-option"><button type="button" class="role-button" data-effect-hand="Right" aria-pressed="false" aria-labelledby="effectRight"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21 4 16a3 3 0 0 1 4.5-3.8L11 15V9a2.5 2.5 0 0 1 5 0V6a2.5 2.5 0 0 1 5 0v3a2.5 2.5 0 0 1 5 0v3a2 2 0 0 1 4 0v7c0 4-2 7-5 9H13c-2-1-4-4-5-7Z"/><path d="M16 9v6m5-6v6m5-3v4M11 15l3 2h6a2.2 2.2 0 0 1 0 4h-4"/></svg></button><span id="effectRight">Derecha</span></div>
+      </div>
+      <p id="effectRoleHelp" class="role-help">Con dos manos: izquierda para el tipo de sonido, derecha para las notas.</p>
+    </fieldset>
+
     <div class="hero">
       <h1>Bienvenido.</h1>
       <p>Gracias por estar aquí. <span class="soft">Mueve tus manos para crear música en el aire.</span></p>
@@ -484,7 +504,7 @@
         <div class="stage-meta">
           <div><strong id="handState">Manos: no detectadas</strong></div>
           <div id="gestureState">Mano nota: —</div>
-          <div id="effectState">Mano efecto: —</div>
+          <div id="effectState">Tipo de sonido: —</div>
         </div>
       </div>
 
@@ -518,8 +538,8 @@
           </ul>
           <div class="manual-divider"></div>
           <ul class="manual-list">
-            <li><span class="manual-icon">🙌</span><div><strong>2 manos</strong>Izquierda = efectos</div></li>
-            <li><span class="manual-icon">✨</span><div><strong>Efectos</strong>Pinza vibrato, 3 cristal, paz armonía, rock grave</div></li>
+            <li><span class="manual-icon">🙌</span><div><strong>2 manos</strong>Una toca notas, la otra cambia el tipo de sonido</div></li>
+            <li><span class="manual-icon">✨</span><div><strong>Efectos</strong>Pinza: ondulado · Rock: gruñido · Índice: agudo · Tres dedos: cristal · Paz: armonía</div></li>
           </ul>
         </div>
       </div>
@@ -557,15 +577,22 @@
     const gestureStateEl = document.getElementById('gestureState');
     const effectStateEl = document.getElementById('effectState');
     const downloadBtn = document.getElementById('downloadBtn');
+    let pristinePage;
+    document.addEventListener('DOMContentLoaded', () => {
+      const page=document.documentElement.cloneNode(true);
+      page.querySelectorAll('[data-effect-hand]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.effectHand==='Left')));
+      page.querySelector('#effectRoleHelp').textContent='Con dos manos: izquierda para el tipo de sonido, derecha para las notas.';
+      pristinePage='<!DOCTYPE html>\n'+page.outerHTML;
+    }, {once:true});
 
     // Descarga del archivo actual
     downloadBtn.addEventListener('click', (e) => {
       // Si estamos en un servidor, el href funciona; esto es un respaldo.
       try {
-        if (location.protocol === 'file:' || location.protocol === 'http:' || location.protocol === 'https:') {
+        if (pristinePage) {
           // Intentar descarga directa desde el DOM para asegurar el archivo actual
           e.preventDefault();
-          const source = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+          const source = pristinePage;
           const blob = new Blob([source], { type: 'text/html;charset=utf-8' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
@@ -593,8 +620,7 @@
       pinky:     { midi: 61, name: 'Db4', label: 'Re♭' },
       love:      { midi: 62, name: 'D4',  label: 'Re' },
       threeDown: { midi: 65, name: 'F4',  label: 'Fa' },
-      fist:      null,
-      other:     null
+      fist:      null
     };
 
     function midiToFreq(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
@@ -608,40 +634,6 @@
       let x = 0, y = 0;
       ids.forEach(i => { x += lm[i].x; y += lm[i].y; });
       return { x: x / ids.length, y: y / ids.length };
-    }
-
-    function fingerIsExtended(lm, tip, pip) {
-      // Más robusto: la punta está más lejos de la muñeca que la articulación media
-      return dist(lm[tip], lm[0]) > dist(lm[pip], lm[0]) * 1.08;
-    }
-
-    function detectGesture(lm) {
-      const index  = fingerIsExtended(lm, 8, 6);
-      const middle = fingerIsExtended(lm, 12, 10);
-      const ring   = fingerIsExtended(lm, 16, 14);
-      const pinky  = fingerIsExtended(lm, 20, 18);
-
-      const palmSize = dist(lm[0], lm[9]) || 0.0001;
-      const pinchDist = dist(lm[4], lm[8]) / palmSize;
-      const indexReach = dist(lm[8], lm[0]) / palmSize;
-      const isPinch = pinchDist < 0.40 && indexReach > 0.85;
-
-      const extendedCount = [index, middle, ring, pinky].filter(Boolean).length;
-
-      if (extendedCount === 0 && !isPinch) return { name: 'Puño cerrado', id: 'fist' };
-      if (isPinch && !middle && !ring && !pinky) return { name: 'Pinza', id: 'pinch' };
-      if (extendedCount === 0) return { name: 'Puño cerrado', id: 'fist' };
-
-      // Gestos específicos
-      if (index && middle && ring && pinky) return { name: 'Cuatro dedos', id: 'four' };
-      if (index && middle && !ring && pinky) return { name: 'Te quiero', id: 'love' };
-      if (!index && middle && ring && pinky) return { name: 'Tres abajo', id: 'threeDown' };
-      if (index && middle && ring && !pinky) return { name: 'Tres dedos', id: 'three' };
-      if (index && middle && !ring && !pinky) return { name: 'Paz', id: 'peace' };
-      if (index && !middle && !ring && pinky) return { name: 'Rock', id: 'rock' };
-      if (!index && !middle && !ring && pinky) return { name: 'Meñique', id: 'pinky' };
-      if (index && !middle && !ring && !pinky) return { name: 'Índice', id: 'point' };
-      return { name: 'Gesto libre', id: 'other' };
     }
 
     // Audio (sonido tipo coro)
@@ -727,7 +719,7 @@
       const voiceGain = ctxA.createGain();
       voiceGain.gain.value = 0;
       const master = ctxA.createGain();
-      master.gain.value = 0.75;
+      master.gain.value = 0;
 
       osc1.connect(g1); osc2.connect(g2); osc3.connect(g3); osc4.connect(g4);
       lead.connect(leadGain);
@@ -752,6 +744,7 @@
       delayFilter.connect(mixWet);
       mixWet.connect(master);
 
+      // Hard output envelope after the dry/wet mix: a fist also cuts the echo.
       master.connect(ctxA.destination);
 
       [osc1,osc2,osc3,osc4,lead,harm,bell,lfo].forEach(o => o.start());
@@ -775,6 +768,15 @@
       }
     }
 
+    let gateOpen = false;
+    function gateAudio(open) {
+      if (!audio || gateOpen === open) return;
+      gateOpen = open;
+      const t = audio.ctx.currentTime, gain = audio.master.gain;
+      if (typeof gain.cancelAndHoldAtTime === 'function') gain.cancelAndHoldAtTime(t);
+      else { gain.cancelScheduledValues(t); gain.setValueAtTime(gain.value,t); }
+      gain.linearRampToValueAtTime(open ? .75 : 0, t + (open ? .018 : .008));
+    }
     function setVoiceMix(mode, t) {
       // valores por defecto (coro)
       let v = { g1:0.34, g2:0.28, g3:0.28, g4:0.12, lead:0.0, harm:0.0, bell:0.0, q:1.2 };
@@ -833,12 +835,13 @@
       audio.osc2.frequency.setTargetAtTime(base, t, 0.04);
       audio.osc3.frequency.setTargetAtTime(base, t, 0.04);
       audio.osc4.frequency.setTargetAtTime(subFreq, t, 0.04);
-      audio.lead.frequency.setTargetAtTime(freq, t, 0.03);
+      audio.lead.frequency.setTargetAtTime(target.voice === 'point' ? freq*2 : freq, t, 0.03);
       audio.harm.frequency.setTargetAtTime(harmFreq, t, 0.04);
       audio.bell.frequency.setTargetAtTime(bellFreq, t, 0.03);
 
       audio.filter.frequency.setTargetAtTime(current.cutoff, t, 0.05);
-      audio.voiceGain.gain.setTargetAtTime(current.gain, t, 0.06);
+      const wave = target.voice === 'pinch' ? .82+.18*Math.sin(t*10) : target.voice === 'rock' ? .74+.26*Math.sin(t*119) : 1;
+      audio.voiceGain.gain.setTargetAtTime(current.gain * wave, t, .013);
       audio.lfoGain.gain.setTargetAtTime(current.vibrato, t, 0.06);
 
       setVoiceMix(target.voice, t);
@@ -871,8 +874,8 @@
       const scale = Math.max(w / vw, h / vh); // object-fit: cover
       const drawnW = vw * scale, drawnH = vh * scale;
       const offX = (w - drawnW) / 2, offY = (h - drawnH) / 2;
-      // El video se muestra espejado (scaleX(-1)): se refleja la X ya recortada.
-      return { x: w - (p.x * drawnW + offX), y: p.y * drawnH + offY };
+      // El modelo y el video que ve el usuario ya están espejados.
+      return { x: p.x * drawnW + offX, y: p.y * drawnH + offY };
     }
 
     function drawHand(lm, gestureId, role) {
@@ -903,7 +906,7 @@
         threeDown: { line: '140, 230, 210', tip: '#dcfff7', glow: '140, 230, 210' },
         other:     { line: '159, 227, 194', tip: '#fff6d8', glow: '159, 227, 194' }
       };
-      const p = palette[gestureId] || palette.other;
+      const p = palette[gestureId] || palette.fist;
 
       ctx.save();
       ctx.strokeStyle = `rgba(${p.line}, 0.18)`;
@@ -956,7 +959,7 @@
       ctx.fillStyle = 'rgba(244, 241, 236, 0.92)';
       ctx.textAlign = 'center';
       const label = gestureLabel(gestureId);
-      const roleLabel = role ? (role + ' · ' + label) : label;
+      const roleLabel = [role,label].filter(Boolean).join(' · ');
       if (roleLabel) {
         ctx.fillText(roleLabel, cx, Math.max(24, cy - 30));
       }
@@ -976,8 +979,7 @@
         three: 'Tres dedos',
         pinky: 'Meñique',
         love: 'Te quiero',
-        threeDown: 'Tres abajo',
-        other: 'Gesto libre'
+        threeDown: 'Tres abajo'
       };
       return map[id] || '';
     }
@@ -987,15 +989,14 @@
         fist: 'Sin efecto',
         open: 'Coro',
         four: 'Coro',
-        point: 'Claro',
-        pinch: 'Vibrato',
+        point: 'Agudo',
+        pinch: 'Ondulado',
         peace: 'Armonía',
-        rock: 'Grave',
+        rock: 'Gruñido',
         three: 'Cristal',
         pinky: 'Suave',
         love: 'Brillante',
-        threeDown: 'Eco',
-        other: 'Efecto suave'
+        threeDown: 'Eco'
       };
       return map[id] || '—';
     }
@@ -1008,22 +1009,18 @@
     let sendErrorCount = 0;
     let running = false;
 
-    function handScreenX(lm) {
-      // Coordenada X en pantalla (ya espejada)
-      const c = palmCenter(lm);
-      return 1 - c.x;
-    }
-
     function applyState(noteGesture, effectGesture) {
       // Mano de nota: define si suena y qué nota
-      const noteInfo = GESTURE_NOTES[noteGesture.id];
+      const noteInfo = GESTURE_NOTES[noteGesture];
+      gateAudio(!!noteInfo);
+      if (!noteInfo) current.gain = 0;
 
       if (!noteInfo) {
         target.gain = 0;
         target.vibrato = 0;
         target.voice = 'choir';
         noteEl.textContent = '—';
-        gestureStateEl.textContent = 'Mano nota: ' + gestureLabel(noteGesture.id);
+        gestureStateEl.textContent = 'Mano nota: ' + (gestureLabel(noteGesture) || '—');
       } else {
         target.freq = midiToFreq(noteInfo.midi);
         target.cutoff = 1700;
@@ -1031,12 +1028,12 @@
         target.voice = 'choir';
         target.vibrato = 3;
         noteEl.textContent = noteInfo.name;
-        gestureStateEl.textContent = 'Mano nota: ' + gestureLabel(noteGesture.id) + ' (' + noteInfo.label + ')';
+        gestureStateEl.textContent = 'Mano nota: ' + gestureLabel(noteGesture) + ' (' + noteInfo.label + ')';
       }
 
       // Mano de efecto (solo si hay segunda mano)
       if (!effectGesture) {
-        effectStateEl.textContent = 'Mano efecto: —';
+        effectStateEl.textContent = 'Tipo de sonido: —';
         // sin segunda mano: sonido base limpio tipo coro
         if (noteInfo) {
           target.voice = 'choir';
@@ -1046,14 +1043,14 @@
         return;
       }
 
-      effectStateEl.textContent = 'Mano efecto: ' + effectLabel(effectGesture.id);
+      effectStateEl.textContent = 'Tipo de sonido: ' + effectLabel(effectGesture);
 
       if (!noteInfo) return; // si no hay nota, no hay sonido
 
-      switch (effectGesture.id) {
+      switch (effectGesture) {
         case 'pinch':
           target.voice = 'pinch';
-          target.vibrato = 20;
+          target.vibrato = 29;
           target.cutoff = 1800;
           break;
         case 'three':
@@ -1123,6 +1120,168 @@
     let switching = false;
     const snapshot = document.createElement('canvas');
 
+    // 3D joint angles and palm-normalized reach: independent of size and rotation.
+    function delta(a, b) { return [a.x-b.x, a.y-b.y, (a.z || 0)-(b.z || 0)]; }
+    function dot(a, b) { return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
+    function norm(a) { return Math.hypot(...a); }
+    function distance3(a, b) { return norm(delta(a,b)); }
+    function cosine(a, b) { return dot(a,b) / Math.max(1e-9, norm(a)*norm(b)); }
+    const FINGER_MASKS = {1:'point', 3:'peace', 7:'three', 8:'pinky', 9:'rock', 11:'love', 14:'threeDown', 15:'four'};
+    function gestureGeometry(lm, world, aspect) {
+      const image = lm.map(k => ({x:k.x, y:k.y / (aspect || 1), z:k.z || 0}));
+      const p = world?.length === 21 && world.every(k => Number.isFinite(k.x) && Number.isFinite(k.y) && Number.isFinite(k.z)) ? world : image;
+      const along = delta(p[9], p[0]);
+      const palm = Math.max(norm(along), distance3(p[5],p[17]) * .8, 1e-5);
+      const axis = along.map(x => x / Math.max(1e-5,norm(along)));
+      const flat = image.map(k=>({...k,z:0}));
+      const flatPalm = Math.max(distance3(flat[9],flat[0]),distance3(flat[5],flat[17])*.8,1e-5);
+      const fingers = [5,9,13,17].map(m => {
+        const a=delta(p[m+1],p[m]), b=delta(p[m+2],p[m+1]), c=delta(p[m+3],p[m+2]);
+        const length=distance3(p[m+3],p[m])/palm;
+        const reach=length*palm / Math.max(1e-5,norm(a)+norm(b)+norm(c));
+        const pip=cosine(a,b), dip=cosine(b,c);
+        const projection=dot(delta(p[m+3],p[m]),axis)/palm;
+        const wristReach=(distance3(p[m+3],p[0])-distance3(p[m],p[0]))/palm;
+        const flatStraight=cosine(delta(flat[m+1],flat[m]),delta(flat[m+2],flat[m+1]));
+        const flatLength=distance3(flat[m+3],flat[m])/flatPalm;
+        const clearlyStraight=flatLength>.83 && flatStraight>.83 && projection>.32;
+        const state=(reach>.76 && pip>.42 && dip>.16 && wristReach>.24) || clearlyStraight ? 1
+          : (reach<.65 || pip<.07 || (projection<.06 && wristReach<.20)) ? 0 : -1;
+        return {state,pip,projection,length,flatLength,flatStraight};
+      });
+      const pinchGap = distance3(p[4],p[8])/palm;
+      const flatGap = distance3(flat[4],flat[8])/flatPalm;
+      const thumbReach=distance3(p[4],p[5])/palm, flatThumb=distance3(flat[4],flat[5])/flatPalm;
+      const thumbOut=(thumbReach > .58 && cosine(delta(p[3],p[2]),delta(p[4],p[3]))>.35);
+      return {fingers,pinchGap,flatGap,thumbReach,flatThumb,thumbOut};
+    }
+    function selectGesture({fingers, pinchGap, flatGap, thumbReach, flatThumb, thumbOut}, holdingPinch=false) {
+      const [index, ...rest] = fingers;
+      // With a fist the index stays close to its own knuckle. Pinch needs
+      // tip contact plus an extended thumb/index pair away from the palm.
+      const foldedRest = rest.every(f => f.state === 0 || (f.projection < .14 && f.pip < .65));
+      if (foldedRest && index.state === 0 && index.length < .43 && index.projection < .13) return thumbOut ? null : 'fist';
+      const pinchPosture = foldedRest && index.length >= .49 && index.pip < .95 &&
+        (index.projection >= .21 || (thumbReach >= .56 && index.flatLength >= .56)) &&
+        (thumbReach >= .47 || flatThumb >= .55);
+      if (pinchPosture && pinchGap <= (holdingPinch ? .36 : .30) && flatGap <= (holdingPinch ? .34 : .29)) return 'pinch';
+      if (pinchPosture && flatGap < .34) return null;
+      if (fingers.some(f => f.state === -1)) return null;
+      const mask = fingers.reduce((sum,f,i) => sum + (f.state<<i), 0);
+      if (mask===0) return thumbOut || index.length >= .43 ? null : 'fist';
+      if (mask===9 && thumbOut) return 'love';
+      return FINGER_MASKS[mask] || null;
+    }
+    function stabilize(track, raw) {
+      if (raw === 'fist' || !raw) {
+        track.candidate = track.stable = raw;
+        track.count = 0;
+        return raw;
+      }
+      if (raw !== track.candidate) { track.candidate = raw; track.count = 0; }
+      track.count++;
+      if (track.count >= 2 && (raw !== 'pinch' || track.count >= 3)) track.stable = raw;
+      return raw === track.stable ? raw : null;
+    }
+
+    const SIDE_LABELS = { Left: 'Izquierda', Right: 'Derecha' };
+    const handButtons = [...document.querySelectorAll('[data-effect-hand]')];
+    let effectSide = 'Left';
+    try { effectSide = localStorage.getItem('airsound-effect-hand') === 'Right' ? 'Right' : 'Left'; } catch (_) {}
+    let previousTracks = [];
+    let lastPair = -Infinity;
+    let lastLandmarkAt = -Infinity;
+    function paintRoleSelector() {
+      handButtons.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.effectHand === effectSide)));
+      document.getElementById('effectRoleHelp').textContent = 'Con dos manos: ' + SIDE_LABELS[effectSide].toLowerCase() + ' para el tipo de sonido, ' + SIDE_LABELS[effectSide==='Left'?'Right':'Left'].toLowerCase() + ' para las notas.';
+    }
+    handButtons.forEach(btn => btn.addEventListener('click', () => {
+      if (effectSide === btn.dataset.effectHand) return;
+      effectSide = btn.dataset.effectHand;
+      try { localStorage.setItem('airsound-effect-hand', effectSide); } catch (_) {}
+      paintRoleSelector();
+      applyState(null, null);
+    }));
+    paintRoleSelector();
+
+    function trackHands(landmarks, handedness, world, aspect, ts) {
+      const observed = landmarks.slice(0,2).map((lm,i) => {
+        const category = Array.isArray(handedness[i]) ? handedness[i][0] : handedness[i];
+        const modelLabel = category?.categoryName || category?.displayName || category?.label;
+        // Both models receive a mirrored snapshot, as their handedness expects.
+        const side = modelLabel==='Left' || modelLabel==='Right' ? modelLabel : null;
+        return {lm, world:world[i], side, score:category?.score || 0, center:palmCenter(lm)};
+      });
+      const recent = previousTracks.filter(t => ts-t.ts < 210);
+      // Match hands to their prior positions, preferring a confident matching label.
+      // Try both assignments so ordering from the model never determines a role.
+      const cost = (a,b) => {
+        if (!b) return .21;
+        const d=dist(a.center,b.center);
+        return d>.24 ? 1 : d+(a.side && b.side && a.score>.65 && a.side!==b.side ? .12 : 0);
+      };
+      const candidates = recent.map((_,i)=>i).concat(-1);
+      let matches=[], min=Infinity;
+      for (const i of candidates) for (const j of (observed.length===2 ? candidates : [-1])) {
+        if (i>=0 && i===j) continue;
+        const n = (observed[0] ? cost(observed[0],recent[i]) : 0) + (observed[1] ? cost(observed[1],recent[j]) : 0);
+        if (n<min) { min=n; matches=[i,j]; }
+      }
+      const tracks = observed.map((obs,i) => {
+        const prior=recent[matches[i]];
+        const track=prior || {candidate:null,stable:null,count:0,sideVote:0};
+        const vote=obs.side ? (obs.side==='Left' ? 1 : -1)*Math.max(0,2*obs.score-1) : 0;
+        track.sideVote=track.sideVote*.68+vote;
+        const gesture=selectGesture(gestureGeometry(obs.lm,obs.world,aspect),track.stable==='pinch');
+        Object.assign(track,{lm:obs.lm,center:obs.center,ts,gesture:stabilize(track,gesture)});
+        return track;
+      });
+      previousTracks=tracks;
+      if (tracks.length<2) {
+        // A brief occlusion must not turn the effects hand into the note hand.
+        const only=tracks[0];
+        const role=only && ts-lastPair<230 && Math.abs(only.sideVote)<.2 ? null
+          : only && ts-lastPair<230 && (only.sideVote>0?'Left':'Right')===effectSide ? 'effect' : 'note';
+        return {tracks,note:role==='note'?only:null,effect:role==='effect'?only:null};
+      }
+      lastPair=ts;
+      const balance=tracks[0].sideVote-tracks[1].sideVote;
+      // With ambiguous handedness we stay quiet rather than assign the wrong hand.
+      if (Math.abs(balance)<.23 || tracks[0].sideVote*tracks[1].sideVote>=0) return {tracks,note:null,effect:null};
+      const left=balance>0 ? tracks[0] : tracks[1], right=balance>0 ? tracks[1] : tracks[0];
+      return {tracks,note:effectSide==='Left'?right:left,effect:effectSide==='Left'?left:right};
+    }
+
+    function handleLandmarks(landmarks, handedness=[], world=[]) {
+      const ts=performance.now();
+      resultsReceived++;
+      lastLandmarkAt=ts;
+      const {tracks,note,effect}=trackHands(landmarks,handedness,world,video.videoWidth / video.videoHeight,ts);
+      // Audio first: an overlay problem must never keep a stale note alive.
+      applyState(note?.gesture || null, effect?.gesture || null);
+      handStateEl.textContent = tracks.length===2 ? '2 manos detectadas' : tracks.length===1 ? '1 mano detectada' : 'Manos: no detectadas';
+      resize();
+      clear();
+      tracks.forEach(t => drawHand(t.lm,t.gesture,t===note?'Nota':t===effect?'Tipo':''));
+    }
+
+    function onResults(results) {
+      if (!running || engineKind !== 'legacy') return;
+      try { handleLandmarks(results.multiHandLandmarks || [],results.multiHandedness || [],results.multiHandWorldLandmarks || []); }
+      catch (e) { applyState(null,null); lastErrorText=e?.message || String(e); }
+    }
+
+    function silenceOnLoss() {
+      previousTracks=[];
+      lastPair=-Infinity;
+      applyState(null,null);
+      handStateEl.textContent='Manos: no detectadas';
+      clear();
+    }
+    document.addEventListener('visibilitychange', () => { if (document.hidden) silenceOnLoss(); });
+    video.addEventListener('pause', silenceOnLoss);
+    video.addEventListener('emptied', silenceOnLoss);
+
     function timeoutReject(ms, msg) {
       return new Promise((_, reject) => setTimeout(() => reject(new Error(msg)), ms));
     }
@@ -1131,56 +1290,19 @@
       const vw = video.videoWidth || 0;
       const vh = video.videoHeight || 0;
       if (!vw || !vh || video.readyState < 2) return null;
-      const w = Math.min(640, vw);
-      const h = Math.max(1, Math.round((vh * w) / vw));
-      if (snapshot.width !== w || snapshot.height !== h) {
-        snapshot.width = w;
-        snapshot.height = h;
-      }
-      snapshot.getContext('2d').drawImage(video, 0, 0, w, h);
+      const scale = Math.min(1, 640 / Math.max(vw,vh));
+      const w = Math.max(1,Math.round(vw*scale)), h = Math.max(1, Math.round(vh*scale));
+      if (snapshot.width !== w || snapshot.height !== h) { snapshot.width=w; snapshot.height=h; }
+      const context=snapshot.getContext('2d');
+      context.setTransform(-1,0,0,1,w,0);
+      context.drawImage(video,0,0,w,h);
       return snapshot;
-    }
-
-    function handleLandmarks(handsLm) {
-      resultsReceived++;
-      resize();
-      clear();
-      if (handsLm.length === 0) {
-        target.gain = 0;
-        target.vibrato = 0;
-        handStateEl.textContent = 'Manos: no detectadas';
-        gestureStateEl.textContent = 'Mano nota: —';
-        effectStateEl.textContent = 'Mano efecto: —';
-        noteEl.textContent = '—';
-        return;
-      }
-      const sorted = handsLm.slice().sort((a, b) => handScreenX(a) - handScreenX(b));
-      let noteHand = null;
-      let effectHand = null;
-      if (sorted.length === 1) {
-        noteHand = sorted[0];
-      } else {
-        effectHand = sorted[0];
-        noteHand = sorted[1];
-      }
-      if (effectHand) drawHand(effectHand, detectGesture(effectHand).id, 'Efecto');
-      if (noteHand) drawHand(noteHand, detectGesture(noteHand).id, 'Nota');
-      const noteGesture = detectGesture(noteHand);
-      const effectGesture = effectHand ? detectGesture(effectHand) : null;
-      handStateEl.textContent = sorted.length === 1 ? '1 mano detectada' : '2 manos detectadas';
-      applyState(noteGesture, effectGesture);
-    }
-
-    function onResults(results) {
-      try { handleLandmarks(results.multiHandLandmarks || []); } catch (e) {
-        console.warn('AirSound: error dibujando un frame', e);
-      }
     }
 
     function updateDiag(ts) {
       if (!diagEl || ts - lastDiagAt < 500) return;
       lastDiagAt = ts;
-      diagEl.textContent = 'v3 · Motor: ' + engineName + ' · Cámara: ' + (video.videoWidth || 0) + 'x' + (video.videoHeight || 0) + ' · Enviados: ' + framesSent + ' · Respuestas: ' + resultsReceived + (lastErrorText ? ' · Error: ' + lastErrorText : '');
+      diagEl.textContent = 'v4 · Motor: ' + engineName + ' · Cámara: ' + (video.videoWidth || 0) + 'x' + (video.videoHeight || 0) + ' · Enviados: ' + framesSent + ' · Respuestas: ' + resultsReceived + (lastErrorText ? ' · Error: ' + lastErrorText : '');
     }
 
     async function initVision() {
@@ -1233,13 +1355,18 @@
 
     async function loop(ts) {
       requestAnimationFrame(loop);
+      if (running && Number.isFinite(lastLandmarkAt) && ts-lastLandmarkAt > 300) {
+        lastLandmarkAt=-Infinity;
+        silenceOnLoss();
+      }
       updateAudio();
+      if (document.hidden) return;
       if (!running || !engineKind || !video.videoWidth) return;
       if (busy || switching) return;
       if (video.readyState < 2) return;
       if (video.paused && video.srcObject) { video.play().catch(() => {}); return; }
       if (video.currentTime === lastVideoTime) return;
-      if (ts - lastSend < 66) return;
+      if (ts - lastSend < 54) return;
       lastSend = ts;
       lastVideoTime = video.currentTime;
       if (!watchdogTried && resultsReceived === 0 && runningSince && ts - runningSince > 9000) {
@@ -1256,13 +1383,15 @@
           const now = Math.max(Math.floor(performance.now()), lastVisionTs + 1);
           lastVisionTs = now;
           const res = landmarker.detectForVideo(frame, now);
-          handleLandmarks((res && res.landmarks) || []);
+          handleLandmarks(res?.landmarks || [],res?.handedness || res?.handednesses || [],res?.worldLandmarks || []);
         } else {
-          await hands.send({ image: frame });
+          await Promise.race([hands.send({ image: frame }), timeoutReject(3000, 'El respaldo se quedó sin responder')]);
         }
-        if (resultsReceived > 0) lastErrorText = '';
+        if (engineKind==='vision') lastErrorText='';
+        sendErrorCount=0;
       } catch (e) {
-        sendErrorCount++;
+        applyState(null,null);
+        if (++sendErrorCount >= 3 && !watchdogTried) { watchdogTried = true; switchEngine(); }
         lastErrorText = (e && e.message) ? e.message : String(e);
         console.warn('AirSound: error de detección', e);
       } finally {
@@ -1278,6 +1407,7 @@
       // 1) Pedir cámara primero (para que el navegador muestre el permiso)
       statusEl.textContent = 'Pidiendo permiso de cámara... (revisa el aviso del navegador)';
       let stream = null;
+      const unlockAudio = ensureAudio().catch(e => e);
       try {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
           throw new Error('Este navegador no permite usar la cámara aquí. Prueba abrir la página en Chrome o Safari.');
@@ -1325,10 +1455,6 @@
           setTimeout(resolve, 1500);
         });
         await video.play();
-        await Promise.race([
-          new Promise((res) => video.addEventListener('playing', res, { once: true })),
-          new Promise((res) => setTimeout(res, 2500))
-        ]);
         if (video.paused) { try { await video.play(); } catch (e2) { /* se reintenta al tocar la pantalla */ } }
       } catch (e) {
         console.warn('No se pudo reproducir el video automáticamente:', e);
@@ -1337,7 +1463,11 @@
       // 3) Iniciar sonido
       statusEl.textContent = 'Iniciando sonido...';
       try {
-        await ensureAudio();
+        const result = await Promise.race([unlockAudio,timeoutReject(1800,'Audio pendiente')]).catch(e=>e);
+        if (result instanceof Error && audio?.ctx.state!=='running') {
+          const unlock=()=>{ ensureAudio().then(()=>{ if(audio.ctx.state==='running') document.removeEventListener('click',unlock); }).catch(()=>{}); };
+          document.addEventListener('click',unlock);
+        }
       } catch (e) {
         statusEl.textContent = 'No se pudo iniciar el sonido. Toca la pantalla e intenta de nuevo.';
         statusEl.className = 'status error';
@@ -1370,7 +1500,7 @@
       statusEl.className = 'status';
       running = true;
       runningSince = performance.now();
-      if (diagEl) diagEl.textContent = 'v3 · Motor: ' + engineName + ' · Cámara: ' + (video.videoWidth || 0) + 'x' + (video.videoHeight || 0) + ' · Enviados: 0 · Respuestas: 0';
+      if (diagEl) diagEl.textContent = 'v4 · Motor: ' + engineName + ' · Cámara: ' + (video.videoWidth || 0) + 'x' + (video.videoHeight || 0) + ' · Enviados: 0 · Respuestas: 0';
     }
 
     startBtn.addEventListener('click', start);
